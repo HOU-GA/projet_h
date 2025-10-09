@@ -1,3 +1,4 @@
+
 import { Route, Routes } from 'react-router-dom';
 import './App.css';
 import Home from './pages/home/Home'
@@ -12,6 +13,7 @@ import { useEffect } from 'react';
 import { current } from './JS/actions/AuthAction';
 import DashboardUsers from './pages/dashboard/DashboardUsers';
 import UserProfileAdmin from './pages/profile/UserProfileAdmin';
+import Chat from './pages/chat/ChatPage'; // ✅ AJOUT: Import du composant Chat
 
 function App() {
   const dispatch = useDispatch();
@@ -19,6 +21,7 @@ function App() {
   
   const isAdmin = user?.role === 'admin'
 
+  
   useEffect(() => {
     if (localStorage.getItem("token")) {
       dispatch(current());
@@ -32,11 +35,16 @@ function App() {
      <Routes>
       <Route path='/' element={<Home/>}/>
       
+      {/* ✅ AJOUT: Route Chat - accessible seulement si authentifié */}
+      {isAuth && (
+        <Route path='/chat' element={<Chat/>}/>
+      )}
+      
       {/* Routes admin */}
       {isAdmin && (
         <>
           <Route path='/admin' element={<DashboardUsers/>}/>
-          <Route path='/admin/profile/:userId' element={<UserProfileAdmin/>}/> {/* ✅ Nouvelle route admin */}
+          <Route path='/admin/profile/:userId' element={<UserProfileAdmin/>}/>
         </>
       )}
       
@@ -59,4 +67,3 @@ function App() {
 }
 
 export default App;
-

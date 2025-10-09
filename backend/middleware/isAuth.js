@@ -1,83 +1,48 @@
 
-const jwt = require("jsonwebtoken");
-const User = require("../models/User");
+const jwt = require('jsonwebtoken');
+const User = require('../models/User');
 
 const isAuth = async (req, res, next) => {
     try {
-        // Vérifier la présence du token
-        const token = req.headers["authorization"];
+        console.log('🟢 isAuth middleware called for:', req.method, req.originalUrl);
+        
+        const token = req.header('Authorization')?.replace('Bearer ', '');
+        
+        console.log('🔑 Token received:', token ? 'YES' : 'NO');
+        
         if (!token) {
-            return res.status(401).json({ errors: [{ msg: 'Token manquant ou format invalide' }] });
+            console.log('❌ No token provided');
+            return res.status(401).json({ 
+                success: false,
+                errors: [{msg: "Token d'authentification manquant"}] 
+            });
         }
 
-        // Vérifier et décoder le token
-        const decode = jwt.decode(token, process.env.SECRET_KEY);
+        console.log('🔐 Verifying token...');
+        const decoded = jwt.verify(token, process.env.SECRET_KEY);
+        console.log('🟢 Token decoded, user id:', decoded.id);
         
-        // Trouver l'utilisateur
-        const foundUser = await User.findOne({_id:decode.id});
-        if (!foundUser) {
-            return res.status(404).json({ errors: [{ msg: 'Utilisateur introuvable' }] });
+        const user = await User.findById(decoded.id).select('-password');
+        
+        if (!user) {
+            console.log('❌ User not found in database');
+            return res.status(401).json({ 
+                success: false,
+                errors: [{msg: "Utilisateur non trouvé"}] 
+            });
         }
 
-        // Ajouter l'utilisateur à la requête
-        req.user = foundUser;
+        req.user = user;
+        console.log('🟢 User authenticated successfully:', user._id);
         next();
-
+        
     } catch (error) {
-        //console.error("Middleware auth error:", error);
-        
-        if (error.name === 'JsonWebTokenError') {
-            return res.status(401).json({ errors: [{ msg: 'Token invalide' }] });
-        }
-        
-        if (error.name === 'TokenExpiredError') {
-            return res.status(401).json({ errors: [{ msg: 'Token expiré' }] });
-        }
-        
-        res.status(500).json({ errors: [{ msg: 'Erreur d\'authentification' }] });
+        console.error('❌ Auth middleware error:', error.message);
+        res.status(401).json({ 
+            success: false,
+            errors: [{msg: "Token invalide"}] 
+        });
     }
 };
 
 module.exports = isAuth;
-/*Noooo
-const jwt = require("jsonwebtoken");
-const User = require("../models/User");
-
-const isAuth = async (req, res, next) => {
-    try {
-        // Vérifier la présence du token
-        const token = req.headers["authorization"];
-        if (!token) {
-            return res.status(401).json({ errors: [{ msg: 'Token manquant ou format invalide' }] });
-        }
-
-        // 🟢 CORRECTION: Utiliser jwt.verify() au lieu de jwt.decode()
-        // jwt.decode() ne vérifie pas la signature, jwt.verify() la vérifie
-        const decode = jwt.verify(token, process.env.SECRET_KEY);
-        
-        // Trouver l'utilisateur
-        const foundUser = await User.findOne({_id: decode.id});
-        if (!foundUser) {
-            return res.status(404).json({ errors: [{ msg: 'Utilisateur introuvable' }] });
-        }
-
-        // Ajouter l'utilisateur à la requête
-        req.user = foundUser;
-        next();
-
-    } catch (error) {
-        console.error("Middleware auth error:", error);
-        
-        if (error.name === 'JsonWebTokenError') {
-            return res.status(401).json({ errors: [{ msg: 'Token invalide' }] });
-        }
-        
-        if (error.name === 'TokenExpiredError') {
-            return res.status(401).json({ errors: [{ msg: 'Token expiré' }] });
-        }
-        
-        res.status(500).json({ errors: [{ msg: 'Erreur d\'authentification' }] });
-    }
-};
-
-module.exports = isAuth;*/

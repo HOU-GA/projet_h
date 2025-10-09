@@ -1,10 +1,12 @@
+
 import React, { useState, useEffect } from 'react'
-import { Container, Nav, Navbar } from 'react-bootstrap'
+import { Container, Nav, Navbar, Badge } from 'react-bootstrap'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Logo from '../logo/Logo'
 import './BarreNav.css'
 import { useDispatch, useSelector } from 'react-redux'
 import { logout } from '../../JS/actions/AuthAction'
+import { useChat } from '../../context/ChatContext' // ✅ AJOUT
 
 const BarreNav = () => {
   const dispatch = useDispatch()
@@ -18,14 +20,22 @@ const BarreNav = () => {
   const navigate = useNavigate()
   const isAuth = useSelector((state) => state.authReducer.isAuth)
   const user = useSelector((state) => state.authReducer.user)
+  
+  // ✅ CORRECTION : Utiliser les vraies notifications du ChatContext
+  const { notifications, loadNotifications } = useChat()
+  
+  // Calculer le nombre de notifications non lues
+  const unreadNotificationsCount = notifications.filter(notif => !notif.is_read).length
+
+  // Charger les notifications au montage du composant
+  useEffect(() => {
+    if (isAuth) {
+      loadNotifications()
+    }
+  }, [isAuth, loadNotifications])
 
   // CORRECTION ICI : Utiliser role au lieu de isAdmin
   const isAdmin = user && user.role === 'admin'
-
-  // Pour debugger
-  //console.log('User object:', user)
-  //console.log('User role:', user?.role)
-  //console.log('isAdmin calculated:', isAdmin)
 
   return (
     <div>
@@ -47,6 +57,29 @@ const BarreNav = () => {
                 Home
               </Nav.Link>
 
+              {/* ✅ CORRECTION : Messages avec badge de notifications réelles */}
+              {isAuth && (
+                <Nav.Link 
+                  as={Link} 
+                  to="/chat" 
+                  className={`nav-link-custom ${activeItem === '/chat' ? 'active' : ''}`}
+                  onClick={() => setActiveItem('/chat')}
+                >
+                  💬 Messages
+                  {/* ✅ BADGE DYNAMIQUE avec les vraies notifications */}
+                  {unreadNotificationsCount > 0 && (
+                    <Badge 
+                      bg="danger" 
+                      pill 
+                      className="ms-1 notification-badge"
+                      style={{ fontSize: '0.7rem' }}
+                    >
+                      {unreadNotificationsCount}
+                    </Badge>
+                  )}
+                </Nav.Link>
+              )}
+
               {/* Dashboard - condition corrigée avec role */}
               {isAdmin && (
                 <Nav.Link 
@@ -56,7 +89,8 @@ const BarreNav = () => {
                 onClick={() => setActiveItem('/admin')}
                 >
                   Dashboard
-                  </Nav.Link>)}
+                </Nav.Link>
+              )}
               
               {isAuth ? (
                 <>
@@ -104,4 +138,5 @@ const BarreNav = () => {
   )
 }
 
-export default BarreNav
+export default BarreNav 
+

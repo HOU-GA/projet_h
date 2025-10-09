@@ -396,3 +396,61 @@ exports.logout = async(req,res) => {
         res.status(500).json({errors: [{msg: "Server error during logout"}]});
     }
 };
+
+
+// AJOUTER cette fonction dans auth.controller.js
+// Dans auth.controller.js - AJOUTER
+// AJOUTER dans auth.controller.js
+// AJOUTER dans auth.controller.js
+exports.getUsersForChat = async (req, res) => {
+    try {
+        console.log('🟢 getUsersForChat called by user:', req.user.id);
+        
+        const users = await User.find(
+            { _id: { $ne: req.user.id } },
+            'name email_address profile_picture isOnline lastSeen role current_career_plan grade id_number'
+        )
+        .sort({ isOnline: -1, name: 1 })
+        .limit(100);
+
+        console.log(`📊 Found ${users.length} users for chat`);
+
+        res.status(200).json({
+            success: true,
+            users: users,
+            count: users.length
+        });
+
+    } catch (error) {
+        console.error("❌ Get users for chat error:", error);
+        res.status(500).json({
+            success: false,
+            errors: [{msg: "Erreur lors de la récupération des utilisateurs"}],
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+};
+
+
+//nvvvvvvvvvvvv ajout upload
+// Dans auth.controller.js - AJOUTEZ CETTE FONCTION
+exports.current = async (req, res) => {
+    try {
+        console.log('🟢 current user called for:', req.user.id);
+        
+        const user = await User.findById(req.user.id).select('-password');
+        if (!user) {
+            return res.status(404).json({
+                errors: [{msg: "Utilisateur non trouvé"}]
+            });
+        }
+
+        res.status(200).json(user);
+        
+    } catch (error) {
+        console.error("Current user error:", error);
+        res.status(500).json({
+            errors: [{msg: "Erreur serveur"}]
+        });
+    }
+};
